@@ -15,6 +15,7 @@ let editID = "";
 //submit form
 form.addEventListener('submit', addItem);
 clearBtn.addEventListener('click', clearItems);
+window.addEventListener('DOMContentLoaded', setupItems);
 
 //functions
 function addItem(e) {
@@ -23,24 +24,7 @@ function addItem(e) {
 
     const id = new Date().getTime().toString();
     if (value && !editFlag) {
-        const element = document.createElement('article');
-        //add class
-        element.classList.add('grocery-item');
-        // add id
-        const attr = document.createAttribute('data-id');
-        attr.value = id;
-        element.setAttributeNode(attr);
-        element.innerHTML = `<p class="title">${value}</p>
-                    <div class="btn-container">
-                        <button type="button" class="edit-btn">
-                            <i class="fas fa-edit"></i>
-                        </button>
-                        <button type="button" class="delete-btn">
-                            <i class="fas fa-trash"></i>
-                        </button>
-                    </div>`
-        //append child
-        list.appendChild(element);
+        createListItem(id, value);
         //display alert
         displayAlert('item added to the list', 'success');
         container.classList.add('show-container');
@@ -50,7 +34,11 @@ function addItem(e) {
 
 
     } else if (value && editFlag) {
-        console.log('edit item');
+        editElement.innerHTML = value;
+        displayAlert('value changed', 'success');
+        editLocalStorage(editID, value);
+        setBackToDefault();
+
     } else {
         displayAlert('Please enter a grocery item', 'danger');
     }
@@ -82,6 +70,34 @@ function clearItems() {
     localStorage.removeItem('list');
 }
 
+//delete item 
+    function deleteItem(e) {
+    const element = e.currentTarget.parentElement.parentElement;
+    const id = element.dataset.id;
+    list.removeChild(element);
+    if (list.children.length === 0) {
+        container.classList.remove('show-container');
+    }
+    displayAlert('item removed', 'danger');
+    setBackToDefault();
+
+    //remove from local storage
+    removeFromLocalStorage(id);
+}
+
+//edit item 
+    function editItem(e) {
+    const element = e.currentTarget.parentElement.parentElement;
+    const id = element.dataset.id;
+    // Implementation for editing item
+    editElement = e.currentTarget.parentElement.previousElementSibling;
+    //set form value
+    grocery.value = editElement.innerHTML;
+    editFlag = true;
+    editID = id;
+    submitBtn.textContent = 'edit';
+    }    
+
 //set back to default
 function setBackToDefault() {
     grocery.value = '';
@@ -92,5 +108,70 @@ function setBackToDefault() {
 }
 
 function addToLocalStorage(id, value) {
+    const grocery = { id, value };
+    let items = localStorage.getItem('list') ? JSON.parse(localStorage.getItem('list')) : [];
+    items.push(grocery);
+    localStorage.setItem('list', JSON.stringify(items));
+}
 
+function editLocalStorage(id, value) {
+    let items = getFromLocalStorage();
+    items = items.map(function (item) {
+        if (item.id === id) {
+            item.value = value;
+        }
+        return item;
+    });
+    localStorage.setItem('list', JSON.stringify(items));
+}
+
+function removeFromLocalStorage(id) {
+    let items = getFromLocalStorage();
+    items = items.filter(function (item) {
+        if (item.id !== id) {
+            return item;
+        }
+    });
+    localStorage.setItem('list', JSON.stringify(items));
+}
+
+function getFromLocalStorage() {
+    return localStorage.getItem('list') ? JSON.parse(localStorage.getItem('list')) : [];
+}
+
+function setupItems() {
+    let items = getFromLocalStorage();
+    if (items.length > 0) {
+        items.forEach(function (item) {
+            createListItem(item.id, item.value);
+        });
+        container.classList.add('show-container');
+    }
+}
+
+function createListItem(id, value) {
+    const element = document.createElement('article');
+    //add class
+    element.classList.add('grocery-item');
+    // add id
+    const attr = document.createAttribute('data-id');
+    attr.value = id;
+    element.setAttributeNode(attr);
+    element.innerHTML = `<p class="title">${value}</p>
+                <div class="btn-container">
+                    <button type="button" class="edit-btn">
+                        <i class="fas fa-edit"></i>
+                    </button>
+                    <button type="button" class="delete-btn">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>`
+
+    const deleteBtn = element.querySelector('.delete-btn');
+    const editBtn = element.querySelector('.edit-btn');
+    deleteBtn.addEventListener('click', deleteItem);
+    editBtn.addEventListener('click', editItem);
+
+    //append child
+    list.appendChild(element);
 }
